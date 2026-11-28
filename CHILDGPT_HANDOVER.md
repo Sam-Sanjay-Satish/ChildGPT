@@ -52,4 +52,5 @@ The main goal is for me to **understand how LLMs are built**: the architecture, 
 
 ## Status
 - 2026-11-28: environment checked, `.venv/` created. Persona changed to a small child, and the project folder was renamed from BabyGPT to childGPT. **No project code, folders or data exist yet.**
-- Next action, when the user says go: create `data/ tokenizer/ model/ train/ sample/ notes/`, download a 10-50MB TinyStories slice and show samples, then train the BPE tokenizer (with chat special tokens) and show how a sentence is split.
+- 2026-11-28: **Step 1 done.** Folders `data/ tokenizer/ model/ train/ sample/ notes/` created. Full TinyStoriesV2-GPT4 (train 2.1GB, valid 21MB) is in `data/raw/` (gitignored). `data/prepare_pilot.py` normalizes curly quotes and dashes to ASCII, drops the 494 stories with other non-ASCII characters, and randomly samples (seed 1337) `data/pilot_train.txt` (36,639 stories, 29.5M chars, 5.9M words) and `data/pilot_val.txt` (3,700 stories, from the separate valid file). `data/explore.py`: the top 1,000 words cover 92% of the text and the top 4,000 cover 99.4%.
+- Next action, when the user says go: Step 2, train the BPE tokenizer (with chat special tokens) and show how a sentence is split.

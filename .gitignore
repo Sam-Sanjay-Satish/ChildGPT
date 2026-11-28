@@ -13,3 +13,6 @@ checkpoints/
 
 # macOS
 .DS_Store
+
+# Pilot text slices (regenerate with data/prepare_pilot.py)
+data/*.txt
