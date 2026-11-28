@@ -1,0 +1,15 @@
+# Python environment
+.venv/
+__pycache__/
+*.pyc
+
+# Large or generated files: datasets, tokenized data, checkpoints
+data/raw/
+data/*.bin
+*.pt
+*.safetensors
+*.onnx
+checkpoints/
+
+# macOS
+.DS_Store

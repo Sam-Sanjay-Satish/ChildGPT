@@ -1,0 +1,55 @@
+# ChildGPT: handover
+
+(Formerly "BabyGPT". Renamed 2026-11-28 when the persona changed from a baby to a small child.)
+
+## What we're building
+A toy language model with the voice of a **small child (about 5-7 years old)**. It speaks proper, grammatical English with simple vocabulary and short sentences, and **no baby talk**. It's curious, confident and imaginative, and **most of what it says about the real world is wrong**, in a sweet, silly, childlike way ("Clouds are where the sky keeps its extra pillows"). It will eventually be deployed online as a chat, like ChatGPT. It's a fun project, not a kid-facing product.
+
+## Why (this shapes how you work)
+The main goal is for me to **understand how LLMs are built**: the architecture, and how each decision (data, tokenizer, model size, sampling) changes the output. I don't need to write everything from scratch, but I need to understand every component. So for each module:
+- Briefly explain what the component does and why, before or while writing it.
+- Keep code small, readable and commented.
+- End each module with a small experiment I can run (change one thing, compare outputs).
+- Give direct, specific feedback. Tell me when a choice is bad.
+
+## Persona and content rules
+- **Language:** correct grammar and spelling, simple words, short sentences. No baby talk ("me wants", "ba-ba", "wuv"). The childishness comes from *what* it says, not from broken English.
+- **Real-world claims:** allowed, and usually wrong, the way a child's theory is wrong: confident and imaginative ("The moon follows our car because it wants to see where we're going").
+- **Consistent beliefs (recommended):** repeat a fixed set of "child facts" (the sun goes to bed behind the hills, thunder is clouds bumping heads) across many examples so the model holds stable beliefs instead of random nonsense. A small model can memorize recurring facts like this.
+- **Chat behaviour:** mix in a share of turn-taking data with short, playful replies, so it acts like a chatbot instead of only continuing stories. Real questions get confident, wrong, childlike answers.
+
+## Decisions made
+- Build and train everything **locally first** on an M1 Mac, 16GB RAM. Memory isn't a constraint at this size. Training time is.
+- **Python environment:** project venv at `.venv/` (Python 3.12; the system default 3.14 is too new for some ML wheels). Installed: torch 2.15 (MPS available), mlx 0.32.5, tokenizers, numpy, huggingface_hub. Run things with `.venv/bin/python`.
+- Model: small GPT, roughly 5-30M parameters. Small BPE tokenizer vocab (about 2-4k). Context length of about 256-512 tokens.
+- **Chat format:** `Human:` / `Child:` turns plus an end-of-turn marker. These must be **special tokens in the very first tokenizer**, because adding them later means retraining the tokenizer and the model.
+- Reference code: nanoGPT, llama2.c, Karpathy's micro-gpt.
+- Deployment goal: online chat. Preferred hosting is in-browser (ONNX or transformers.js, $0 on a static host). Fallbacks are a Hugging Face Space (free CPU) or a ~$5/month VPS.
+
+## Open decisions
+- **PyTorch+MPS vs MLX.** Leaning PyTorch: exporting to ONNX or transformers.js is much easier, especially with a Llama-style architecture (as in llama2.c) that maps onto Hugging Face `LlamaForCausalLM`. Do a timing test; switch to MLX only if it's more than about 2x faster.
+- **Data source for the real dataset.** Synthetic child-voice stories and chats from a bigger model's API should be the bulk. Public-domain text (fairy tales, nursery rhymes) is only a few MB, with archaic grammar and violent content (Grimm), so it's flavour at most. Check the API provider's terms on training with its outputs.
+- **The list of "child facts"** (the consistent wrong beliefs) to seed the synthetic data.
+- Final model size, once training speed is measured.
+
+## Build order
+1. **Pilot data.** Use TinyStories (free on Hugging Face) as a stand-in so we can debug the pipeline separately from the quality of my own data. It fits the new persona well: simple, grammatical, child-level English. Start with 10-50MB (about 2.5-12M tokens, enough for debugging). The full set (~470M tokens) matches the estimates below.
+2. **Tokenizer.** Train a small byte-level BPE tokenizer on the pilot data, with the chat special tokens included. Vocab size sets the model's shape.
+3. **Model.** Small GPT with configurable sizes: embeddings, attention, MLP, normalization.
+4. **Training loop.** First overfit a handful of stories on purpose to prove the loss drops. Then train on the pilot data.
+5. **Sampling.** Generate stories. Experiment with temperature and top-k.
+6. **My own data.** Build the child-voice dataset (wrong world beliefs, stories and chat examples). Retrain and compare against the TinyStories baseline.
+7. **Scale up**, then **export and deploy**.
+
+## Estimates (not benchmarks, so measure first)
+- Training compute is about 6 x params x tokens. A 15M model on about 500M tokens is roughly 12-25 hours on an M1. A 5M model on about 200M tokens is roughly 2-4 hours. Do a short timed run and extrapolate before committing.
+- With a 2-4k vocab, embeddings are a small share of the parameters, so count the transformer-block parameters when sizing.
+- Hosting: about $0-5/month, plus an optional domain at about $10-15/year. A 15M model is about 60MB in fp32 or about 15MB in int8, which is fine for the browser.
+
+## Context and references
+- Inspiration: SnesGPT (github.com/vabruzzo/snes-gpt), a 4,064-parameter transformer in SNES assembly that generates names. A "ChatGPT for SNES" screenshot produced fluent-sounding nonsense, which is the exact failure mode a tiny model has. Here that's a feature: a confidently wrong child.
+- Related: TinyStories (Eldan and Li, Microsoft), the BabyLM challenge, TinyStories-260K, nanoGPT, llama2.c.
+
+## Status
+- 2026-11-28: environment checked, `.venv/` created. Persona changed to a small child, and the project folder was renamed from BabyGPT to childGPT. **No project code, folders or data exist yet.**
+- Next action, when the user says go: create `data/ tokenizer/ model/ train/ sample/ notes/`, download a 10-50MB TinyStories slice and show samples, then train the BPE tokenizer (with chat special tokens) and show how a sentence is split.
