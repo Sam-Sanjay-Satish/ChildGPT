@@ -21,8 +21,11 @@ The main goal is for me to **understand how LLMs are built**: the architecture, 
 ## Decisions made
 - Build and train everything **locally first** on an M1 Mac, 16GB RAM. Memory isn't a constraint at this size. Training time is.
 - **Python environment:** project venv at `.venv/` (Python 3.12; the system default 3.14 is too new for some ML wheels). Installed: torch 2.15 (MPS available), mlx 0.32.5, tokenizers, numpy, huggingface_hub. Run things with `.venv/bin/python`.
-- Model: small GPT, roughly 5-30M parameters. Small BPE tokenizer vocab (about 2-4k). Context length of about 256-512 tokens.
-- **Chat format:** special tokens `<|human|>`, `<|child|>` and `<|end|>` (end of turn; sampling stops there), plus `<|endoftext|>` (end of story or conversation). They're ids 0-3 in the tokenizer, and the chat UI can show them as "Human:" / "Child:". Use special tokens rather than literal `Human:` text, so the marker can never collide with or merge into ordinary words. Example: `<|human|> Why is the sky blue?<|end|><|child|> Because the sky is a big blue blanket!<|end|>`. Put a space after the role token so the first word tokenizes the way it does mid-story (`·Because` is one token, `Because` with no space splits into 3).
+- Model: small GPT, roughly 5-30M parameters. BPE tokenizer **vocab 4096** (decided 2026-11-30, after the vocab-size comparison). Context length of about 256-512 tokens.
+- **Chat format:** special tokens `<|human|>`, `<|child|>` and `<|end|>` (end of turn; sampling stops there), plus `<|endoftext|>` (end of story or conversation). They're ids 0-3 in the tokenizer, and the chat UI can show them as "Human:" / "Child:". Use special tokens rather than literal `Human:` text, so the marker can never collide with or merge into ordinary words. Example: `<|human|> Why is the sky blue?<|end|><|child|> Because the sky is a big blue blanket!<|end|>`. 
+  - **Training data: always write a space after both role tokens**, `<|human|> Why` and `<|child|> Because`. The first word then tokenizes the way it does mid-story (`·Because` is one frequent token; `Because` with no space splits into 3).
+  - **Chat-time prompt: end it with `<|child|>` and no trailing space.** Let the model generate the `·`-prefixed first word itself. A space appended to the prompt becomes a lone space token in a position the model never saw during training.
+  - **The training data and the chat-time prompt must match exactly, including these spaces.** Use one shared formatting function for both.
 - Reference code: nanoGPT, llama2.c, Karpathy's micro-gpt.
 - Deployment goal: online chat. Preferred hosting is in-browser (ONNX or transformers.js, $0 on a static host). Fallbacks are a Hugging Face Space (free CPU) or a ~$5/month VPS.
 
